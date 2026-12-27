@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estante Virtual de Livros</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter e Noto Serif para títulos nas capas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif:wght@700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-page: #d8d1c5;
+      --bg-surface: #ffffff;
+      --text-main: #2d2926;
+      --text-muted: #706a64;
+      --border-soft: #dfd8cc;
+      --wall-bg: #e7e2d8;
+      --wall-shadow: rgba(55, 42, 28, 0.18);
+      --wood-frame-1: #ccb498;
+      --wood-frame-2: #a98e70;
+      --wood-top: #dfd0bc;
+      --wood-front-1: #cbb498;
+      --wood-front-2: #a68c6e;
+      --wood-edge: #7c6449;
+      --topbar-bg: #2b2724;
+      --topbar-border: #3d3732;
+      --topbar-text: #f3efe9;
+      --plaque-bg: #3b3530;
+      --plaque-text: #f5efe6;
+    }
+
+    body.dark-mode {
+      --bg-page: #181715;
+      --bg-surface: #23211f;
+      --text-main: #eceae6;
+      --text-muted: #a39e96;
+      --border-soft: #36332f;
+      --wall-bg: #262320;
+      --wall-shadow: rgba(0, 0, 0, 0.5);
+      --wood-frame-1: #5a4632;
+      --wood-frame-2: #3d2e1f;
+      --wood-top: #6e563d;
+      --wood-front-1: #55412d;
+      --wood-front-2: #3a2b1c;
+      --wood-edge: #24190f;
+      --topbar-bg: #1d1b19;
+      --topbar-border: #302c28;
+      --topbar-text: #eceae6;
+      --plaque-bg: #191715;
+      --plaque-text: #e6d7c3;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Barra superior escura integrada */
+    .topbar-dark {
+      background: linear-gradient(180deg, #35302c 0%, var(--topbar-bg) 100%);
+      border-bottom: 1px solid var(--topbar-border);
+      color: var(--topbar-text);
+    }
+
+    .topbar-tab {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 6px;
+      color: rgba(243, 239, 233, 0.72);
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+
+    .topbar-tab:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .topbar-tab.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .topbar-ctrl {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f3efe9;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      font-size: 11px;
+      padding: 5px 8px;
+      outline: none;
+    }
+
+    .topbar-ctrl option {
+      color: #2d2926;
+      background: #fff;
+    }
+
+    .topbar-ctrl::placeholder {
+      color: rgba(243, 239, 233, 0.52);
+    }
+
+    /* Moldura lateral em madeira contínua */
+    .bookcase-frame {
+      background: linear-gradient(90deg, var(--wood-frame-2) 0%, var(--wood-frame-1) 45%, var(--wood-frame-2) 100%);
+      padding: 0 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+    }
+
+    .bookshelf-wall {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.16), transparent 65%),
+        var(--wall-bg);
+      box-shadow:
+        inset 10px 0 18px -10px var(--wall-shadow),
+        inset -10px 0 18px -10px var(--wall-shadow);
+    }
+
+    /* Prateleira individual */
+    .shelf-unit {
+      position: relative;
+      padding-top: 22px;
+    }
+
+    .shelf-books {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding: 28px 20px 0 20px;
+      min-height: 224px;
+      overflow-x: auto;
+      overflow-y: visible;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(140, 110, 75, 0.35) transparent;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Tábua de madeira clara realista */
+    .shelf-board {
+      position: relative;
+      height: 28px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.05) 0px,
+          rgba(255, 255, 255, 0.05) 28px,
+          rgba(0, 0, 0, 0.025) 28px,
+          rgba(0, 0, 0, 0.025) 56px
+        ),
+        linear-gradient(180deg, var(--wood-top) 0%, var(--wood-front-1) 26%, var(--wood-front-2) 88%, var(--wood-edge) 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow:
+        0 10px 18px -6px rgba(0, 0, 0, 0.32),
+        inset 0 2px 3px rgba(255, 255, 255, 0.25);
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    /* Sombra projetada sobre a prateleira */
+    .shelf-board::before {
+      content: '';
+      position: absolute;
+      top: -6px;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.22), transparent);
+      pointer-events: none;
+    }
+
+    /* Placa + legenda dinâmica abaixo da prateleira */
+    .shelf-plaque {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--plaque-bg);
+      color: var(--plaque-text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .shelf-hover-caption {
+      font-size: 11.5px;
+      color: #2f261e;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    body.dark-mode .shelf-hover-caption {
+      color: #f3e8da;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Aparador de livros no final da fileira */
+    .bookend {
+      flex: 0 0 8px;
+      height: 68px;
+      margin-left: 2px;
+      background: linear-gradient(90deg, #5e4f42, #3e332a);
+      border-radius: 1px 2px 0 0;
+      box-shadow: 3px 0 6px rgba(0, 0, 0, 0.22);
+      position: relative;
+    }
+
+    /* Lombada estreita com perspectiva 3D */
+    .book-slot {
+      position: relative;
+      flex: 0 0 32px;
+      height: 194px;
+      perspective: 950px;
+      cursor: pointer;
+      z-index: 1;
+      transition: flex-basis 0.34s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s 0.18s;
+    }
+
+    .book-slot:hover,
+    .book-slot.active-preview {
+      flex-basis: 132px;
+      z-index: 50;
+      transition: flex-basis 0.34s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s 0s;
+    }
+
+    .book-slot.tall { height: 202px; }
+    .book-slot.short { height: 184px; }
+
+    .book-3d {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .book-slot:hover .book-3d,
+    .book-slot.active-preview .book-3d {
+      transform: translateY(-10px) scale(1.03);
+    }
+
+    .book-spine {
+      position: absolute;
+      inset: 0;
+      width: 32px;
+      border-radius: 2px 2px 1px 1px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 1px 5px 1px;
+      color: #fff;
+      background-image: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0.04) 22%,
+        rgba(0, 0, 0, 0.12) 82%,
+        rgba(0, 0, 0, 0.3) 100%
+      );
+      box-shadow:
+        -1px 0 3px rgba(0, 0, 0, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      transition: opacity 0.2s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .spine-title {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-height: 146px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    .spine-vol {
+      font-size: 8.5px;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.32);
+      padding: 1px 4px;
+      border-radius: 2px;
+      line-height: 1.15;
+    }
+
+    /* Capa completa revelada no hover */
+    .book-cover {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 132px;
+      height: 100%;
+      border-radius: 2px 5px 5px 2px;
+      opacity: 0;
+      transform: translateX(8px) scale(0.92) rotateY(-18deg);
+      transform-origin: left center;
+      transition: opacity 0.26s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+      box-shadow:
+        12px 16px 26px rgba(0, 0, 0, 0.45),
+        inset 3px 0 6px rgba(255, 255, 255, 0.2);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .book-slot:hover .book-cover,
+    .book-slot.active-preview .book-cover {
+      opacity: 1;
+      transform: translateX(0) scale(1) rotateY(0deg);
+      pointer-events: auto;
+    }
+
+    .book-slot:hover .book-spine,
+    .book-slot.active-preview .book-spine {
+      opacity: 0.12;
+      transform: scaleX(0.45);
+    }
+
+    .cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cover-art {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 9px;
+      color: #fff;
+      position: relative;
+      background-image:
+        radial-gradient(circle at 85% 20%, rgba(255, 255, 255, 0.24), transparent 55%),
+        linear-gradient(160deg, rgba(255, 255, 255, 0.12) 0%, rgba(0, 0, 0, 0.42) 100%);
+    }
+
+    .cover-art::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 5px;
+      width: 2px;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.25), rgba(255, 255, 255, 0.18));
+    }
+
+    .cover-badge {
+      font-size: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.38);
+      padding: 2px 5px;
+      border-radius: 3px;
+      align-self: flex-start;
+    }
+
+    .cover-title {
+      font-family: 'Noto Serif', serif;
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.15;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .cover-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      padding-top: 4px;
+      font-size: 9px;
+      opacity: 0.92;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Modais */
+    .modal-backdrop {
+      background: rgba(15, 13, 11, 0.62);
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-card {
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+    }
+
+    .input-ctrl {
+      background-color: #f6f4f0;
+      color: #2d2926;
+      border: 1px solid #d9d2c7;
+    }
+
+    body.dark-mode .input-ctrl {
+      background-color: #191816;
+      color: #eceae6;
+      border: 1px solid #3a3631;
+    }
+
+    .input-ctrl:focus {
+      outline: none;
+      border-color: #9c744e;
+      box-shadow: 0 0 0 2px rgba(156, 116, 78, 0.2);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra superior escura integrada no topo da estante -->
+  <div class="w-full max-w-6xl mx-auto mt-0 sm:mt-3 shadow-xl sm:rounded-t-xl overflow-hidden">
+    <header class="topbar-dark px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Abas esquerda -->
+      <div class="flex items-center gap-1.5">
+        <button id="tabMine" type="button" class="topbar-tab active">Meus livros</button>
+        <button id="tabSuggestions" type="button" class="topbar-tab">Suggestions</button>
+        <span class="hidden sm:inline-block h-4 w-px bg-white/15 mx-1"></span>
+        <span id="totalSummary" class="hidden md:inline-block text-[11px] opacity-65">0 volumes</span>
+      </div>
+
+      <!-- Filtros, busca e paginação direita -->
+      <div class="flex flex-wrap items-center gap-1.5 justify-end flex-1 min-w-[240px]">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Buscar..."
+          class="topbar-ctrl w-28 sm:w-36"
+        />
+
+        <select id="genreFilter" class="topbar-ctrl cursor-pointer">
+          <option value="Todos">Todos os livros</option>
+        </select>
+
+        <select id="sortSelect" class="topbar-ctrl cursor-pointer">
+          <option value="best">Best match</option>
+          <option value="az">A–Z</option>
+          <option value="rating">Nota</option>
+          <option value="recent">Mais recentes</option>
+        </select>
+
+        <!-- Paginação -->
+        <div class="flex items-center gap-1 bg-white/10 border border-white/15 rounded-md px-1.5 py-0.5 text-[11px]">
+          <button id="prevPageBtn" type="button" class="px-1 hover:text-amber-300 cursor-pointer disabled:opacity-30">&lt;</button>
+          <span id="pageIndicator" class="font-medium tabular-nums">1–16 / 16</span>
+          <button id="nextPageBtn" type="button" class="px-1 hover:text-amber-300 cursor-pointer disabled:opacity-30">&gt;</button>
+        </div>
+
+        <button id="themeToggle" type="button" title="Alternar tema" class="topbar-ctrl cursor-pointer hover:bg-white/15">🌙</button>
+
+        <button
+          id="openAddModalBtn"
+          type="button"
+          class="bg-amber-700 hover:bg-amber-600 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-md shadow-sm transition cursor-pointer whitespace-nowrap"
+        >
+          + Adicionar
+        </button>
+      </div>
+    </header>
+
+    <!-- Estante em madeira com moldura lateral -->
+    <main class="bookcase-frame">
+      <div id="bookshelfContainer" class="bookshelf-wall pb-2">
+        <!-- Prateleiras geradas via JavaScript -->
+      </div>
+    </main>
+  </div>
+
+  <p class="text-[11px] opacity-65 text-center py-2.5 px-4">
+    Passe o mouse sobre uma lombada para projetar a capa e atualizar a legenda da prateleira. Clique para ver detalhes ou editar.
+  </p>
+
+  <!-- Modal de Detalhes -->
+  <div id="detailModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="modal-card w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+      <div class="flex flex-col sm:flex-row">
+        <div id="detailCover" class="sm:w-40 h-48 sm:h-auto shrink-0 relative flex flex-col justify-between p-4 text-white overflow-hidden">
+          <img id="detailCoverImg" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover" />
+          <div id="detailCoverFallback" class="relative z-10 flex flex-col justify-between h-full">
+            <span id="detailCoverGenre" class="cover-badge">Gênero</span>
+            <div id="detailCoverTitle" class="font-serif font-black text-base leading-tight drop-shadow">Título</div>
+            <div class="flex justify-between items-center text-[10px] border-t border-white/25 pt-1.5">
+              <span id="detailCoverAuthor" class="truncate max-w-[90px]">Autor</span>
+              <span id="detailCoverVol" class="font-bold">Vol. 1</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1 p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h2 id="detailTitle" class="text-base font-bold leading-snug">Título</h2>
+              <button id="closeDetailBtn" type="button" class="text-lg leading-none opacity-60 hover:opacity-100 cursor-pointer px-1">×</button>
+            </div>
+            <p id="detailAuthor" class="text-xs opacity-75 mt-0.5">Autor</p>
+            <div id="detailStars" class="flex items-center gap-0.5 text-amber-500 text-sm mt-2"></div>
+
+            <div class="mt-3">
+              <div class="flex justify-between text-[11px] opacity-80 mb-1">
+                <span>Progresso</span>
+                <span id="detailProgressText">0 / 0</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                <div id="detailProgressBar" class="h-full bg-amber-700 rounded-full transition-all duration-300" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <label class="block text-[11px] font-semibold opacity-75 mb-1">Alterar status</label>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button data-quick-status="Reading" class="quick-status-btn text-[11px] font-semibold py-1.5 rounded-lg cursor-pointer transition">Reading</button>
+                <button data-quick-status="Completed" class="quick-status-btn text-[11px] font-semibold py-1.5 rounded-lg cursor-pointer transition">Completed</button>
+                <button data-quick-status="Dropped" class="quick-status-btn text-[11px] font-semibold py-1.5 rounded-lg cursor-pointer transition">Dropped</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-black/10 dark:border-white/10 gap-2">
+            <button id="deleteVolumeBtn" type="button" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer">
+              Remover
+            </button>
+            <div class="flex gap-1.5">
+              <button id="editVolumeBtn" type="button" class="input-ctrl text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">
+                Editar
+              </button>
+              <button id="doneDetailBtn" type="button" class="bg-amber-800 hover:bg-amber-900 text-amber-50 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Adicionar / Editar Volume -->
+  <div id="addModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="modal-card w-full max-w-md rounded-2xl shadow-2xl p-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="formModalTitle" class="text-base font-bold">Adicionar Volume</h2>
+        <button id="closeAddBtn" type="button" class="text-lg leading-none opacity-60 hover:opacity-100 cursor-pointer px-1">×</button>
+      </div>
+
+      <form id="addVolumeForm" class="space-y-2.5 text-xs">
+        <input id="formId" type="hidden" value="" />
+        <div>
+          <label class="block font-semibold mb-1">Título *</label>
+          <input id="formTitle" type="text" required placeholder="Ex: Innocent" class="input-ctrl w-full rounded-lg px-3 py-2" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold mb-1">Autor *</label>
+            <input id="formAuthor" type="text" required placeholder="Ex: Shin'ichi Sakamoto" class="input-ctrl w-full rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Gênero</label>
+            <input id="formGenre" type="text" placeholder="Ex: Seinen, Shonen" class="input-ctrl w-full rounded-lg px-3 py-2" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">URL da Imagem da Capa (opcional)</label>
+          <input id="formCoverUrl" type="url" placeholder="https://exemplo.com/capa.jpg" class="input-ctrl w-full rounded-lg px-3 py-2" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-semibold mb-1">Status</label>
+            <select id="formStatus" class="input-ctrl w-full rounded-lg px-2 py-2">
+              <option value="Reading">Reading</option>
+              <option value="Completed">Completed</option>
+              <option value="Dropped">Dropped</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Volume</label>
+            <input id="formVol" type="number" min="1" value="1" class="input-ctrl w-full rounded-lg px-2 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Nota (1–5)</label>
+            <select id="formRating" class="input-ctrl w-full rounded-lg px-2 py-2">
+              <option value="5">★★★★★ (5)</option>
+              <option value="4" selected>★★★★☆ (4)</option>
+              <option value="3">★★★☆☆ (3)</option>
+              <option value="2">★★☆☆☆ (2)</option>
+              <option value="1">★☆☆☆☆ (1)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 items-end">
+          <div>
+            <label class="block font-semibold mb-1">Atual</label>
+            <input id="formCurrent" type="number" min="0" value="1" class="input-ctrl w-full rounded-lg px-2 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Total</label>
+            <input id="formTotal" type="number" min="1" value="12" class="input-ctrl w-full rounded-lg px-2 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Cor da Lombada</label>
+            <input id="formColor" type="color" value="#7c2d12" class="input-ctrl w-full h-[34px] rounded-lg px-1 py-0.5 cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelAddBtn" type="button" class="input-ctrl px-3 py-2 rounded-lg font-semibold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="bg-amber-800 hover:bg-amber-900 text-amber-50 px-4 py-2 rounded-lg font-semibold cursor-pointer">
+            Salvar na Estante
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 text-stone-100 text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    const STORAGE_KEY = 'notion_estante_virtual_v2';
+    const SHELF_ORDER = ['Reading', 'Completed', 'Dropped'];
+    const PAGE_SIZE = 30;
+
+    // Coleção inicial inspirada no vídeo (com suporte a coverUrl)
+    const DEFAULT_BOOKS = [
+      // Reading
+      { id: 1, title: 'Innocent', author: "Shin'ichi Sakamoto", genre: 'Seinen', status: 'Reading', vol: 1, rating: 5, current: 42, total: 99, color: '#2b2d42', coverUrl: '', height: 'tall', addedAt: 16 },
+      { id: 2, title: 'One Piece', author: 'Eiichiro Oda', genre: 'Shonen', status: 'Reading', vol: 103, rating: 5, current: 1080, total: 1120, color: '#b5171e', coverUrl: '', height: 'normal', addedAt: 15 },
+      { id: 3, title: 'Blue Period', author: 'Tsubasa Yamaguchi', genre: 'Drama', status: 'Reading', vol: 9, rating: 5, current: 48, total: 72, color: '#5fa8d3', coverUrl: '', height: 'normal', addedAt: 14 },
+      { id: 4, title: 'Vagabond', author: 'Takehiko Inoue', genre: 'Seinen', status: 'Reading', vol: 12, rating: 5, current: 185, total: 327, color: '#6f1d1b', coverUrl: '', height: 'tall', addedAt: 13 },
+      { id: 5, title: 'Dandadan', author: 'Yukinobu Tatsu', genre: 'Shonen', status: 'Reading', vol: 7, rating: 4, current: 95, total: 160, color: '#c1121f', coverUrl: '', height: 'short', addedAt: 12 },
+      { id: 6, title: 'Frieren', author: 'Kanehito Yamada', genre: 'Fantasia', status: 'Reading', vol: 8, rating: 5, current: 68, total: 130, color: '#457b9d', coverUrl: '', height: 'normal', addedAt: 11 },
+
+      // Completed
+      { id: 7, title: 'Akira', author: 'Katsuhiro Otomo', genre: 'Seinen', status: 'Completed', vol: 1, rating: 5, current: 6, total: 6, color: '#9b2226', coverUrl: '', height: 'tall', addedAt: 10 },
+      { id: 8, title: 'The Climber', author: "Shin'ichi Sakamoto", genre: 'Seinen', status: 'Completed', vol: 17, rating: 5, current: 170, total: 170, color: '#1d3557', coverUrl: '', height: 'normal', addedAt: 9 },
+      { id: 9, title: 'Fullmetal Alchemist', author: 'Hiromu Arakawa', genre: 'Shonen', status: 'Completed', vol: 27, rating: 5, current: 108, total: 108, color: '#3a5a40', coverUrl: '', height: 'normal', addedAt: 8 },
+      { id: 10, title: 'Monster', author: 'Naoki Urasawa', genre: 'Suspense', status: 'Completed', vol: 9, rating: 5, current: 162, total: 162, color: '#3d405b', coverUrl: '', height: 'tall', addedAt: 7 },
+      { id: 11, title: 'Pluto', author: 'Naoki Urasawa', genre: 'Seinen', status: 'Completed', vol: 8, rating: 5, current: 65, total: 65, color: '#264653', coverUrl: '', height: 'normal', addedAt: 6 },
+      { id: 12, title: 'Beastars', author: 'Paru Itagaki', genre: 'Drama', status: 'Completed', vol: 22, rating: 4, current: 196, total: 196, color: '#6b705c', coverUrl: '', height: 'short', addedAt: 5 },
+      { id: 13, title: 'Chainsaw Man', author: 'Tatsuki Fujimoto', genre: 'Shonen', status: 'Completed', vol: 11, rating: 5, current: 97, total: 97, color: '#e07a5f', coverUrl: '', height: 'normal', addedAt: 4 },
+
+      // Dropped
+      { id: 14, title: 'Blue Flag', author: 'KAITO', genre: 'Drama', status: 'Dropped', vol: 3, rating: 3, current: 18, total: 54, color: '#4ea8de', coverUrl: '', height: 'normal', addedAt: 3 },
+      { id: 15, title: 'Tokyo Revengers', author: 'Ken Wakui', genre: 'Shonen', status: 'Dropped', vol: 14, rating: 2, current: 122, total: 278, color: '#5e548e', coverUrl: '', height: 'short', addedAt: 2 },
+      { id: 16, title: 'Goodnight Punpun', author: 'Inio Asano', genre: 'Drama', status: 'Dropped', vol: 5, rating: 4, current: 54, total: 147, color: '#b08968', coverUrl: '', height: 'normal', addedAt: 1 }
+    ];
+
+    const SUGGESTIONS_BOOKS = [
+      { id: 101, title: '20th Century Boys', author: 'Naoki Urasawa', genre: 'Suspense', status: 'Reading', vol: 1, rating: 5, current: 0, total: 22, color: '#7f5539', coverUrl: '', height: 'tall', addedAt: 101 },
+      { id: 102, title: 'Real', author: 'Takehiko Inoue', genre: 'Seinen', status: 'Reading', vol: 1, rating: 5, current: 0, total: 15, color: '#386641', coverUrl: '', height: 'normal', addedAt: 102 },
+      { id: 103, title: 'Homunculus', author: 'Hideo Yamamoto', genre: 'Seinen', status: 'Completed', vol: 1, rating: 4, current: 15, total: 15, color: '#2b2d42', coverUrl: '', height: 'normal', addedAt: 103 },
+      { id: 104, title: 'Solanin', author: 'Inio Asano', genre: 'Drama', status: 'Completed', vol: 1, rating: 5, current: 2, total: 2, color: '#457b9d', coverUrl: '', height: 'short', addedAt: 104 }
+    ];
+
+    let books = [];
+    let selectedBookId = null;
+    let activeTab = 'mine'; // 'mine' | 'suggestions'
+    let currentPage = 1;
+
+    function loadBooks() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {
+        console.warn('Erro ao ler localStorage:', e);
+      }
+      return [...DEFAULT_BOOKS];
+    }
+
+    function saveBooks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+      } catch (e) {
+        console.warn('Erro ao salvar localStorage:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderStars(rating) {
+      const n = Math.max(1, Math.min(5, Number(rating) || 3));
+      return '★'.repeat(n) + '☆'.repeat(5 - n);
+    }
+
+    function getSourceBooks() {
+      return activeTab === 'suggestions' ? SUGGESTIONS_BOOKS : books;
+    }
+
+    function updateGenreFilter() {
+      const genreSelect = document.getElementById('genreFilter');
+      const currentVal = genreSelect.value;
+      const source = getSourceBooks();
+      const genres = Array.from(new Set(source.map(b => b.genre).filter(Boolean))).sort();
+
+      genreSelect.innerHTML = '<option value="Todos">Todos os livros</option>';
+      genres.forEach(g => {
+        const opt = document.createElement('option');
+        opt.value = g;
+        opt.textContent = g;
+        genreSelect.appendChild(opt);
+      });
+
+      if (genres.includes(currentVal)) genreSelect.value = currentVal;
+    }
+
+    function getFilteredAndSorted() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const genreFilter = document.getElementById('genreFilter').value;
+      const sortBy = document.getElementById('sortSelect').value;
+
+      let list = getSourceBooks().filter(book => {
+        const matchesQuery =
+          !query ||
+          book.title.toLowerCase().includes(query) ||
+          book.author.toLowerCase().includes(query);
+        const matchesGenre = genreFilter === 'Todos' || book.genre === genreFilter;
+        return matchesQuery && matchesGenre;
+      });
+
+      if (sortBy === 'az') {
+        list.sort((a, b) => a.title.localeCompare(b.title));
+      } else if (sortBy === 'rating') {
+        list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      } else if (sortBy === 'recent') {
+        list.sort((a, b) => (b.addedAt || b.id) - (a.addedAt || a.id));
+      }
+      return list;
+    }
+
+    function renderShelf() {
+      const container = document.getElementById('bookshelfContainer');
+      const allFiltered = getFilteredAndSorted();
+
+      const totalPages = Math.max(1, Math.ceil(allFiltered.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const startIdx = (currentPage - 1) * PAGE_SIZE;
+      const endIdx = Math.min(startIdx + PAGE_SIZE, allFiltered.length);
+      const pagedBooks = allFiltered.slice(startIdx, endIdx);
+
+      document.getElementById('totalSummary').textContent = `${allFiltered.length} volumes`;
+      document.getElementById('pageIndicator').textContent =
+        allFiltered.length === 0 ? '0 / 0' : `${startIdx + 1}–${endIdx} / ${allFiltered.length}`;
+      document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+      document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+
+      container.innerHTML = '';
+
+      SHELF_ORDER.forEach(statusName => {
+        const shelfBooks = pagedBooks.filter(b => b.status === statusName);
+        if (activeTab === 'suggestions' && shelfBooks.length === 0) return;
+
+        const unit = document.createElement('section');
+        unit.className = 'shelf-unit';
+
+        const booksRow = document.createElement('div');
+        booksRow.className = 'shelf-books';
+
+        const captionEl = document.createElement('span');
+        captionEl.className = 'shelf-hover-caption';
+        const defaultCaption = shelfBooks[0]
+          ? `${shelfBooks[0].title} — ${shelfBooks[0].author} — ${statusName}`
+          : 'Nenhum volume nesta prateleira';
+        captionEl.textContent = defaultCaption;
+
+        if (shelfBooks.length === 0) {
+          const emptyMsg = document.createElement('div');
+          emptyMsg.className = 'text-xs opacity-55 italic pb-4 pl-1';
+          emptyMsg.textContent = 'Arraste ou adicione um volume para esta prateleira.';
+          booksRow.appendChild(emptyMsg);
+        } else {
+          shelfBooks.forEach(book => {
+            const slot = document.createElement('div');
+            slot.className = `book-slot ${book.height || 'normal'}`;
+
+            const hasCover = Boolean(book.coverUrl && book.coverUrl.trim());
+            const coverInner = hasCover
+              ? `<img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)}" class="cover-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                 <div class="cover-art" style="display:none;">
+                   <span class="cover-badge">${escapeHtml(book.genre || 'Geral')}</span>
+                   <div class="cover-title">${escapeHtml(book.title)}</div>
+                   <div class="cover-footer">
+                     <span class="truncate max-w-[74px]">${escapeHtml(book.author)}</span>
+                     <span class="font-bold">Vol.${escapeHtml(book.vol)}</span>
+                   </div>
+                 </div>`
+              : `<div class="cover-art">
+                   <span class="cover-badge">${escapeHtml(book.genre || 'Geral')}</span>
+                   <div class="cover-title">${escapeHtml(book.title)}</div>
+                   <div class="cover-footer">
+                     <span class="truncate max-w-[74px]">${escapeHtml(book.author)}</span>
+                     <span class="font-bold">Vol.${escapeHtml(book.vol)}</span>
+                   </div>
+                 </div>`;
+
+            slot.innerHTML = `
+              <div class="book-3d">
+                <div class="book-spine" style="background-color: ${escapeHtml(book.color)};">
+                  <span class="spine-title">${escapeHtml(book.title)}</span>
+                  <span class="spine-vol">${escapeHtml(book.vol)}</span>
+                </div>
+                <div class="book-cover" style="background-color: ${escapeHtml(book.color)};">
+                  ${coverInner}
+                </div>
+              </div>
+            `;
+
+            // Atualiza dinamicamente a faixa da prateleira no hover
+            slot.addEventListener('mouseenter', () => {
+              captionEl.textContent = `${book.title} — ${book.author} — ${book.status}`;
+            });
+            slot.addEventListener('mouseleave', () => {
+              captionEl.textContent = defaultCaption;
+            });
+            slot.addEventListener('click', () => openDetailModal(book));
+
+            booksRow.appendChild(slot);
+          });
+
+          const end = document.createElement('div');
+          end.className = 'bookend';
+          booksRow.appendChild(end);
+        }
+
+        const board = document.createElement('div');
+        board.className = 'shelf-board';
+        board.innerHTML = `
+          <span class="shelf-plaque">
+            <span>${escapeHtml(statusName)}</span>
+            <span class="opacity-70 text-[10px]">${shelfBooks.length}</span>
+          </span>
+        `;
+        board.appendChild(captionEl);
+
+        unit.appendChild(booksRow);
+        unit.appendChild(board);
+        container.appendChild(unit);
+      });
+    }
+
+    function openDetailModal(book) {
+      if (!book) return;
+      selectedBookId = book.id;
+
+      const coverEl = document.getElementById('detailCover');
+      const coverImg = document.getElementById('detailCoverImg');
+      const coverFallback = document.getElementById('detailCoverFallback');
+      coverEl.style.background = `linear-gradient(160deg, rgba(255,255,255,0.18), rgba(0,0,0,0.45)), ${book.color}`;
+
+      if (book.coverUrl && book.coverUrl.trim()) {
+        coverImg.src = book.coverUrl;
+        coverImg.classList.remove('hidden');
+        coverFallback.classList.add('opacity-0');
+        coverImg.onerror = () => {
+          coverImg.classList.add('hidden');
+          coverFallback.classList.remove('opacity-0');
+        };
+      } else {
+        coverImg.classList.add('hidden');
+        coverFallback.classList.remove('opacity-0');
+      }
+
+      document.getElementById('detailCoverGenre').textContent = book.genre || 'Geral';
+      document.getElementById('detailCoverTitle').textContent = book.title;
+      document.getElementById('detailCoverAuthor').textContent = book.author;
+      document.getElementById('detailCoverVol').textContent = `Vol. ${book.vol}`;
+
+      document.getElementById('detailTitle').textContent = book.title;
+      document.getElementById('detailAuthor').textContent = `${book.author} • ${book.genre || 'Geral'}`;
+      document.getElementById('detailStars').textContent = renderStars(book.rating);
+
+      const total = Math.max(1, Number(book.total) || 1);
+      const current = Math.min(total, Math.max(0, Number(book.current) || 0));
+      const pct = Math.round((current / total) * 100);
+      document.getElementById('detailProgressText').textContent = `${current} / ${total} (${pct}%)`;
+      document.getElementById('detailProgressBar').style.width = `${pct}%`;
+
+      document.querySelectorAll('.quick-status-btn').forEach(btn => {
+        const isCurrent = btn.dataset.quickStatus === book.status;
+        btn.className = isCurrent
+          ? 'quick-status-btn text-[11px] font-semibold py-1.5 rounded-lg bg-amber-800 text-amber-50 cursor-pointer transition'
+          : 'quick-status-btn text-[11px] font-semibold py-1.5 rounded-lg input-ctrl hover:opacity-80 cursor-pointer transition';
+      });
+
+      const isMine = activeTab === 'mine';
+      document.getElementById('deleteVolumeBtn').style.visibility = isMine ? 'visible' : 'hidden';
+      document.getElementById('editVolumeBtn').style.display = isMine ? 'inline-block' : 'none';
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      selectedBookId = null;
+    }
+
+    function changeBookStatus(newStatus) {
+      if (activeTab !== 'mine') return;
+      const book = books.find(b => b.id === selectedBookId);
+      if (!book) return;
+      book.status = newStatus;
+      if (newStatus === 'Completed') book.current = book.total;
+      saveBooks();
+      renderShelf();
+      openDetailModal(book);
+      showToast(`"${book.title}" movido para ${newStatus}`);
+    }
+
+    function deleteSelectedBook() {
+      const book = books.find(b => b.id === selectedBookId);
+      if (!book) return;
+      books = books.filter(b => b.id !== selectedBookId);
+      saveBooks();
+      updateGenreFilter();
+      renderShelf();
+      closeDetailModal();
+      showToast(`"${book.title}" removido da estante`);
+    }
+
+    function openAddModal(editBook = null) {
+      const modal = document.getElementById('addModal');
+      document.getElementById('formModalTitle').textContent = editBook ? 'Editar Volume' : 'Adicionar Volume';
+      document.getElementById('formId').value = editBook ? editBook.id : '';
+      document.getElementById('formTitle').value = editBook ? editBook.title : '';
+      document.getElementById('formAuthor').value = editBook ? editBook.author : '';
+      document.getElementById('formGenre').value = editBook ? (editBook.genre || '') : '';
+      document.getElementById('formCoverUrl').value = editBook ? (editBook.coverUrl || '') : '';
+      document.getElementById('formStatus').value = editBook ? editBook.status : 'Reading';
+      document.getElementById('formVol').value = editBook ? editBook.vol : 1;
+      document.getElementById('formRating').value = editBook ? editBook.rating : 4;
+      document.getElementById('formCurrent').value = editBook ? editBook.current : 1;
+      document.getElementById('formTotal').value = editBook ? editBook.total : 12;
+      document.getElementById('formColor').value = editBook ? editBook.color : '#7c2d12';
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('formTitle').focus();
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('addModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('addVolumeForm').reset();
+      document.getElementById('formId').value = '';
+      document.getElementById('formColor').value = '#7c2d12';
+    }
+
+    function handleAddSubmit(e) {
+      e.preventDefault();
+      const title = document.getElementById('formTitle').value.trim();
+      const author = document.getElementById('formAuthor').value.trim();
+      if (!title || !author) return;
+
+      const editId = document.getElementById('formId').value;
+      const payload = {
+        title,
+        author,
+        genre: document.getElementById('formGenre').value.trim() || 'Geral',
+        coverUrl: document.getElementById('formCoverUrl').value.trim(),
+        status: document.getElementById('formStatus').value,
+        vol: Number(document.getElementById('formVol').value) || 1,
+        rating: Number(document.getElementById('formRating').value) || 4,
+        current: Number(document.getElementById('formCurrent').value) || 0,
+        total: Number(document.getElementById('formTotal').value) || 1,
+        color: document.getElementById('formColor').value || '#7c2d12'
+      };
+
+      if (editId) {
+        const idx = books.findIndex(b => String(b.id) === String(editId));
+        if (idx !== -1) {
+          books[idx] = { ...books[idx], ...payload };
+          showToast(`"${title}" atualizado!`);
+        }
+      } else {
+        const heights = ['normal', 'tall', 'short'];
+        books.unshift({
+          id: Date.now(),
+          ...payload,
+          height: heights[Math.floor(Math.random() * heights.length)],
+          addedAt: Date.now()
+        });
+        showToast(`"${title}" adicionado em ${payload.status}!`);
+      }
+
+      saveBooks();
+      activeTab = 'mine';
+      document.getElementById('tabMine').classList.add('active');
+      document.getElementById('tabSuggestions').classList.remove('active');
+      updateGenreFilter();
+      renderShelf();
+      closeAddModal();
+    }
+
+    function toggleTheme() {
+      const isDark = document.body.classList.toggle('dark-mode');
+      document.getElementById('themeToggle').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      books = loadBooks();
+      updateGenreFilter();
+      renderShelf();
+
+      // Abas
+      document.getElementById('tabMine').addEventListener('click', () => {
+        activeTab = 'mine';
+        currentPage = 1;
+        document.getElementById('tabMine').classList.add('active');
+        document.getElementById('tabSuggestions').classList.remove('active');
+        updateGenreFilter();
+        renderShelf();
+      });
+      document.getElementById('tabSuggestions').addEventListener('click', () => {
+        activeTab = 'suggestions';
+        currentPage = 1;
+        document.getElementById('tabSuggestions').classList.add('active');
+        document.getElementById('tabMine').classList.remove('active');
+        updateGenreFilter();
+        renderShelf();
+      });
+
+      // Filtros & Paginação
+      document.getElementById('searchInput').addEventListener('input', () => { currentPage = 1; renderShelf(); });
+      document.getElementById('genreFilter').addEventListener('change', () => { currentPage = 1; renderShelf(); });
+      document.getElementById('sortSelect').addEventListener('change', () => { currentPage = 1; renderShelf(); });
+      document.getElementById('prevPageBtn').addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderShelf(); } });
+      document.getElementById('nextPageBtn').addEventListener('click', () => { currentPage++; renderShelf(); });
+      document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+      document.getElementById('openAddModalBtn').addEventListener('click', () => openAddModal());
+
+      // Modal detalhes
+      document.getElementById('closeDetailBtn').addEventListener('click', closeDetailModal);
+      document.getElementById('doneDetailBtn').addEventListener('click', closeDetailModal);
+      document.getElementById('deleteVolumeBtn').addEventListener('click', deleteSelectedBook);
+      document.getElementById('editVolumeBtn').addEventListener('click', () => {
+        const b = books.find(item => item.id === selectedBookId);
+        closeDetailModal();
+        if (b) openAddModal(b);
+      });
+      document.querySelectorAll('.quick-status-btn').forEach(btn => {
+        btn.addEventListener('click', () => changeBookStatus(btn.dataset.quickStatus));
+      });
+      document.getElementById('detailModal').addEventListener('click', e => {
+        if (e.target.id === 'detailModal') closeDetailModal();
+      });
+
+      // Modal adicionar/editar
+      document.getElementById('closeAddBtn').addEventListener('click', closeAddModal);
+      document.getElementById('cancelAddBtn').addEventListener('click', closeAddModal);
+      document.getElementById('addVolumeForm').addEventListener('submit', handleAddSubmit);
+      document.getElementById('addModal').addEventListener('click', e => {
+        if (e.target.id === 'addModal') closeAddModal();
+      });
+    });
+  </script>
+</body>
+</html>
